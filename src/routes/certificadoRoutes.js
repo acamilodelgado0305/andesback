@@ -24,6 +24,8 @@ import {
     enviarAcreditacionController
 } from '../controllers/diplomaController.js';
 
+import { enviarRecordatorioPagoController } from '../controllers/recordatorioPagoController.js';
+
 const router = Router();
 
 // Configuración de multer para que guarde los archivos en la carpeta 'uploads/'
@@ -71,6 +73,10 @@ router.post(
     upload.single('foto'),
     enviarDocumentosController
 );
+
+// Recordatorio de pago (lo pide el CRM ~30 min después de que alguien aprueba el
+// examen y no paga). Pide el header x-api-key = RECORDATORIOS_API_KEY.
+router.post('/enviar-recordatorio-pago', enviarRecordatorioPagoController);
 
 // --- Verificación pública (página verificacion.html de Alianza Capacitarte) ---
 // Por el código impreso debajo del QR, o todos los de un número de documento.
