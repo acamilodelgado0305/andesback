@@ -15,7 +15,6 @@ import {
     dibujarPatronOndas,
     formatFechaDDMMYYYY,
     addOneYearFormatted,
-    ajustarAUnaLinea,
     dibujarQrConCodigo,
 } from '../utils/pdfHelpers.js';
 import {
@@ -85,7 +84,7 @@ const obtenerHtmlCorreo = ({ nombre, tipoDocumento, numeroDocumento, intensidadH
 // Dibuja el contenido del CERTIFICADO sobre el doc.
 // fechaExpedicion es opcional; si falta, se usa la fecha actual.
 
-const dibujarCertificado = async (doc, { nombre, numeroDocumento, tipoDocumento, intensidadHoraria, fechaExpedicion, curso, codigo }) => {
+const dibujarCertificado = async (doc, { nombre, numeroDocumento, tipoDocumento, intensidadHoraria, fechaExpedicion, codigo }) => {
     const certificadoImagePath = path.join(__dirname, '..', 'imagenes', 'certificado.jpg');
     const certificadoImageBuffer = fs.readFileSync(certificadoImagePath);
 
@@ -106,21 +105,9 @@ const dibujarCertificado = async (doc, { nombre, numeroDocumento, tipoDocumento,
         width: doc.page.width,
     });
 
-    // Curso elegido en el Inventario. La plantilla (certificado.jpg) ya trae el
-    // cuerpo impreso, así que el único hueco libre es la franja entre la línea
-    // del documento (termina ~y=214) y el párrafo "Recibió capacitación en
-    // (BPM)…" (arranca ~y=248). Debe caber en UNA línea: si se desborda invade
-    // el párrafo. Ojo: la opción `ellipsis` de pdfkit no aplica con
-    // `lineBreak: false`, por eso el ajuste se mide a mano.
-    if (curso) {
-        const { texto, size } = ajustarAUnaLinea(doc, String(curso).trim(), doc.page.width - 80);
-        doc.font('Helvetica-Bold').fontSize(size).text(texto, 0, 222, {
-            align: 'center',
-            width: doc.page.width,
-            lineBreak: false,
-        });
-        doc.font('Helvetica'); // el resto del certificado va en regular
-    }
+    // El nombre del curso NO se imprime: la plantilla (certificado.jpg) ya trae el
+    // párrafo "Recibió capacitación en (BPM)…" justo debajo del documento. El curso
+    // solo se guarda en el registro de verificación (registrarAlimentos).
 
     doc.fontSize(14).text(fechaExp, -80, 328, {
         align: 'center',
@@ -222,7 +209,7 @@ const registrarAlimentos = (body, extra = {}) => registrarDocumento({
 // Controlador para generar un CERTIFICADO
 // //////////////////////////////////////////////////////////////////////////////////
 const generarCertificadoController = async (req, res) => {
-    const { nombre, numeroDocumento, tipoDocumento, intensidadHoraria, curso } = req.body;
+    const { nombre, numeroDocumento, tipoDocumento, intensidadHoraria } = req.body;
 
     if (!nombre || !numeroDocumento || !tipoDocumento) {
         return res.status(400).json({ error: 'Nombre, número de documento y tipo de documento son requeridos.' });
@@ -245,7 +232,7 @@ const generarCertificadoController = async (req, res) => {
 
         doc.pipe(res);
 
-        await dibujarCertificado(doc, { nombre, numeroDocumento, tipoDocumento, intensidadHoraria, fechaExpedicion: req.body.fechaExpedicion, curso, codigo });
+        await dibujarCertificado(doc, { nombre, numeroDocumento, tipoDocumento, intensidadHoraria, fechaExpedicion: req.body.fechaExpedicion, codigo });
 
         doc.end();
 
